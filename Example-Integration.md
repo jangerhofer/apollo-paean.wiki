@@ -76,5 +76,36 @@ export {wpSchema, wpQueries, wpResolvers, wpRootResolvers, wpConnectors}
 ```
 
 ## Apollo Server Initialization
-OK, phew.  That was a lot to process.  We're on the home stretch now.
+OK, phew.  That was a lot to process.  We're on the home stretch now.  I promise.  If you got lost in the parts above, try referencing where they come back into play below here.  Hopefully, everything flying about will make some sense.  If not, feel free to open an issue and pose your question(s)!
+
+Here is all the Paean-specific code from the integration with Apollo Server.
+##### server.js
 ```
+// We import all those things we just exported from the library to make them available to Apollo.
+import {wpSchema, wpQueries, wpResolvers, wpRootResolvers, wpConnectors} from 'apollo-paean-wordpress-example'
+
+// We define our rootQuery type for Apollo and we use ES6 string templates to sneak the wpQueries definitions into our otherwise pre-defined schema.
+const rootQuery = `
+  type RootQuery {
+     ${wpQueries}
+  }
+
+  schema {
+    query : RootQuery
+  }
+  `
+// Our query type is `RootQuery`, the default of `combineResolvers` so we don't need a third argument.  `resolvers` winds up being a nicely-packaged conglomerate of the various resolvers we defined.
+const resolvers = combineResolvers([wpRootResolvers], [wpResolvers])
+
+// We create a connectors object to pass to Apollo.  This way, if we have multiple connectors, we can pass them all at once!
+const connectors = {
+    wordpress : wpConnectors
+}
+
+// Finally, `graphql-tools` sews everything up for us and we have an executable schema ready to pass to ApolloExpress or similar.
+const executableSchema = makeExecutableSchema({
+    typeDefs: [rootQuery, wpSchema],
+    resolvers,
+    connectors
+});
+
